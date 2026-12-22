@@ -75,6 +75,12 @@ export async function unwrapCursorPage(
 	// Auto-pagination is unaffected — it reads next_cursor from the raw body
 	// before postReceive runs.
 	const nextCursor = body.next_cursor ?? null;
+	// Some providers can return an empty page before exhaustion. Keep the
+	// continuation token available to manual callers, but don't emit a fake
+	// resource when automatic pagination will already follow the cursor.
+	if (pageItems.length === 0 && nextCursor && this.getNodeParameter('returnAll', false) === false) {
+		return [{ json: { items: [], next_cursor: nextCursor } }];
+	}
 	return boundDocuments(this, pageItems).map((item) => ({
 		json: { ...item, next_cursor: nextCursor },
 	}));

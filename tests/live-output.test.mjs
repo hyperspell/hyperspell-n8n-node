@@ -45,8 +45,7 @@ const PROD_CURSOR_PAGE = {
  * context — n8n always binds one; only this harness ever passed undefined.
  */
 const ctx = (options = {}) => ({
-	getNodeParameter: (name, fallback) =>
-		name === 'simplify' ? (options.simplify ?? fallback) : fallback,
+	getNodeParameter: (name, fallback) => options[name] ?? fallback,
 });
 
 const call = (fn, body, options = {}) =>
@@ -229,4 +228,18 @@ test('live list: a long text node is capped, not passed through', async () => {
 	assert.equal(item.document, undefined, 'tree dropped');
 	assert.ok(item.text.length <= 2000, `capped, got ${item.text.length}`);
 	assert.ok(JSON.stringify(item).length < 2500, 'the whole row stays small');
+});
+
+test('list: an empty non-terminal page preserves its continuation cursor', async () => {
+	const out = await call(unwrapCursorPage, { items: [], next_cursor: 'next-page' });
+	assert.deepEqual(out, [{ json: { items: [], next_cursor: 'next-page' } }]);
+});
+
+test('list: automatic pagination emits no resource for an empty intermediate page', async () => {
+	const out = await call(
+		unwrapCursorPage,
+		{ items: [], next_cursor: 'next-page' },
+		{ returnAll: true },
+	);
+	assert.deepEqual(out, []);
 });
